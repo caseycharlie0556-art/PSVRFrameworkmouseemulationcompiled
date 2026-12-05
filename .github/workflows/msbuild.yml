@@ -1,0 +1,42 @@
+name: MSBuild
+
+on:
+  push:
+    branches: [ "mouse_emulation" ]
+  pull_request:
+    branches: [ "mouse_emulation" ]
+  workflow_dispatch:
+
+env:
+  SOLUTION_FILE_PATH: PSVRFramework.sln
+  BUILD_CONFIGURATION: Release
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Add MSBuild to PATH
+      uses: microsoft/setup-msbuild@v2
+
+    - name: Restore NuGet packages
+      working-directory: ${{env.GITHUB_WORKSPACE}}
+      run: nuget restore ${{env.SOLUTION_FILE_PATH}}
+
+    - name: Build
+      working-directory: ${{env.GITHUB_WORKSPACE}}
+      run: msbuild /m /p:Configuration=${{env.BUILD_CONFIGURATION}} ${{env.SOLUTION_FILE_PATH}}
+
+    - name: Upload Compiled EXE
+      uses: actions/upload-artifact@v4
+      with:
+        name: PSVRToolbox-mouse-emulation
+        path: |
+          **/bin/Release/*.exe
+          **/bin/Release/*.dll
+          **/bin/Release/*.config
